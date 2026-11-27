@@ -145,29 +145,31 @@ test('the pill answers only for OpenDesign provider ids, in any spelling', async
   }
 })
 
-test('the three slots are 5h, 7d and monthly, and the monthly one falls back', async () => {
+test('the pill reports the 5h and 7d windows and nothing else', async () => {
   const { __pure } = await loadClient()
   const fiveHour = { label: '5h', durationSeconds: 18000, used: 12, limit: 100, percent: 12 }
   const weekly = { label: '7d', durationSeconds: 604800, used: 85, limit: 100, percent: 85 }
   const monthly = { label: '1M', durationSeconds: 2592000, used: 640, limit: 1000, percent: 64 }
 
+  // A monthly window, should the control plane ever return one, is ignored:
+  // the credits are granted per rolling window and do not carry over, so a
+  // monthly reading is not a constraint anyone acts on.
   const all = __pure.pickWindows({ windows: [monthly, weekly, fiveHour] })
   assert.equal(all.fiveHour.label, '5h')
   assert.equal(all.weekly.label, '7d')
-  assert.equal(all.monthly.label, '1M')
+  assert.equal('monthly' in all, false)
+  assert.deepEqual(Object.keys(all).sort(), ['fiveHour', 'weekly'])
 
-  // The control plane usually returns only the two rolling windows; the third
-  // slot is then empty, and the caller renders the period total instead.
+  // The ordinary case: only the two rolling windows exist.
   const two = __pure.pickWindows({ windows: [fiveHour, weekly] })
   assert.equal(two.fiveHour.label, '5h')
   assert.equal(two.weekly.label, '7d')
-  assert.equal(two.monthly, null)
 
   // An unrecognised set still fills the first two slots by length.
   const odd = __pure.pickWindows({ windows: [{ label: '3h', durationSeconds: 10800, used: 1, limit: 2, percent: 50 }] })
   assert.equal(odd.fiveHour.durationSeconds, 10800)
   assert.equal(odd.weekly, null)
-  assert.deepEqual(__pure.pickWindows({}), { fiveHour: null, weekly: null, monthly: null })
+  assert.deepEqual(__pure.pickWindows({}), { fiveHour: null, weekly: null })
 })
 
 test('the warning and error thresholds are 75 and 90', async () => {
@@ -195,31 +197,30 @@ test('the card row leads with the percentage and keeps the counts underneath', a
   const client = await loadClient()
   const { __pure } = client
   const t = (key) => client.DICTS.zh[key] ?? key
-  const monthly = __pure.windowRow(t, 'monthly', { used: 640, limit: 1000, percent: 64 })
-  assert.equal(monthly.value, '64%')
-  assert.equal(monthly.detail, '已用 640 / 1000')
-  assert.equal(monthly.level, null)
+  const weeklyRow = __pure.windowRow(t, 'weekly', '1 周', { used: 640, limit: 1000, percent: 64 })
+  assert.equal(weeklyRow.value, '64%')
+  assert.equal(weeklyRow.detail, '已用 640 / 1000')
+  assert.equal(weeklyRow.level, null)
 
-  // No monthly window at all: a dash, never a total dressed up as a share.
-  // The control plane reports only the 5-hour and 7-day windows, so this is
-  // the ordinary case for the third slot.
-  const missing = __pure.windowRow(t, 'monthly', null)
+  // A window that is not there yet reads as a dash, never as a total dressed
+  // up as a share.
+  const missing = __pure.windowRow(t, 'weekly', '1 周', null)
   assert.equal(missing.value, '—')
   assert.equal(missing.detail, undefined)
   assert.equal(missing.percent, null)
   assert.equal(missing.level, null)
 
   // A window with counts but no readable limit reads as a plain total.
-  const noLimit = __pure.windowRow(t, 'fiveHour', { used: 7, limit: null, percent: null })
+  const noLimit = __pure.windowRow(t, 'fiveHour', '5 小时', { used: 7, limit: null, percent: null })
   assert.equal(noLimit.value, '已用 7')
   assert.equal(noLimit.percent, null)
 
-  const weekly = __pure.windowRow(t, 'weekly', { used: 92, limit: 100, percent: 92 })
+  const weekly = __pure.windowRow(t, 'weekly', '1 周', { used: 92, limit: 100, percent: 92 })
   assert.equal(weekly.value, '92%')
   assert.equal(weekly.level, 'error')
 
   // Nothing usable anywhere still renders a dash rather than "NaN%".
-  assert.equal(__pure.windowRow(t, 'weekly', { used: null, limit: null, percent: NaN }).value, '已用 —')
+  assert.equal(__pure.windowRow(t, 'weekly', '1 周', { used: null, limit: null, percent: NaN }).value, '已用 —')
 })
 
 test('credit counts and timestamps render readably, and nothing renders as a guess', async () => {

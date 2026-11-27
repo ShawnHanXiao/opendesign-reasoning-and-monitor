@@ -59,7 +59,7 @@ replace, which would drop redacted secrets.
 ## The usage pill
 
 ```
-5h 12% · 1w 34% · 1m —
+5h 12% · 1w 34%
 ```
 
 Right side of the header row that carries the agent-preset chip, or nothing at
@@ -68,22 +68,15 @@ used/limit counts underneath, the pay-as-you-go balance, the plan tier, the
 period end and the read time. Warning colour at 75%, error colour at 90%. The
 pill degrades as the window narrows, down to hiding itself.
 
-The third slot is the billing period. It stays empty in practice: OpenDesign's
-control plane reports only the 5-hour and 7-day coding-plan windows, and the
-monthly maximum exists only in the published plan table with no counter behind
-it — every other OpenDesign plugin in the market hits the same wall. The card
-therefore says so instead of inventing a denominator by adding the rolling
-windows up, which would read as headroom nobody has. Usage is always
-**used/limit** — the direction the vendor's own console draws.
-
-The upstream request is tracked as
-[nexu-io/open-design#8837](https://github.com/nexu-io/open-design/issues/8837)
-(still open). The maintainers' answer is that the console already renders
-whatever windows the billing preflight returns, so a monthly row needs an
-entitlement and reset-semantics decision in the billing policy rather than a
-missing UI row. The day `codingPlan.windows` in `billing/preflight` carries a
-`durationSeconds: 2592000` entry, this plugin lights the third slot up with no
-change at all — the windows are read, never hard-coded.
+Two windows, not three. OpenDesign grants coding-plan credits in rolling
+5-hour and 7-day windows that **do not carry over** — whatever is left when a
+window ends is forfeited, not added to the next one. A month is therefore just
+four independent weekly windows, and the monthly maximum in the plan table is
+an entitlement (`$220` worth for Go), not a counter you can read: the control
+plane never reports one, and neither does any other OpenDesign plugin in the
+market. Weekly is the constraint people actually act on, so weekly is what the
+pill shows. Usage is always **used/limit** — the direction the vendor's own
+console draws.
 
 ### Where the numbers come from, and why you may need to connect an account
 
