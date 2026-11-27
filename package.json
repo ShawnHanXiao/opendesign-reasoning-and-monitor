@@ -1,6 +1,6 @@
 {
   "name": "opendesign-reasoning-and-monitor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "OpenDesign in DSH: automatically repairs reasoning-effort levels for OpenDesign models, and shows the used share of the 5-hour and weekly quotas as a pill in the conversation header. · 为 OpenDesign 模型自动补齐思考深度档位，并在会话右上角显示 5 小时与 1 周额度的已用百分比。",
   "type": "module",
   "main": "lib/index.js",
