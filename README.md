@@ -8,8 +8,8 @@ custom model API, in one plugin and with nothing to configure:
 1. **Reasoning levels that actually work.** Fills in the reasoning-effort map for
    every OpenDesign model, so picking a level in the model menu sends a request
    the gateway accepts instead of a 400.
-2. **A usage pill.** 5-hour, weekly and billing-period usage — used percentages
-   — in the conversation header, shown only while the session's model comes from
+2. **A usage pill.** 5-hour and weekly usage — used percentages — in the
+   conversation header, shown only while the session's model comes from
    OpenDesign.
 
 Install it and it looks for an OpenDesign provider profile on every boot. No
